@@ -46,6 +46,8 @@ assert cfg.programs.git.settings.core.editor == "nvim";
 assert cfg.programs.neovim.enable && cfg.programs.neovim.viAlias && cfg.programs.neovim.vimAlias;
 assert !cfg.programs.vim.enable;
 assert cfg.home.activation ? lazyvimPlugins;
+assert cfg.xdg.configFile ? "nvim/colors/ember-hollow.lua";
+assert cfg.xdg.configFile ? "nvim/lua/plugins/ember-hollow.lua";
 pkgs.runCommand "editor-configuration-check" { } ''
   touch "$out"
 ''

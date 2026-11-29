@@ -55,7 +55,8 @@ LazyVim configuration lives in Gallatin's `neovim/home-manager.nix`, imported by
 the Home Manager user module alongside Gallatin's Herdr and agent skill modules.
 Activation restores Gallatin's shared plugin lockfile and extras selection and
 requires network access. Configure the starter in Gallatin to share changes with
-Electricpeak.
+Electricpeak. Blacktail overlays its Rex Ember Hollow colorscheme into that
+configuration for its managed machines.
 
 `codex.nix` installs Gallatin's Codex instructions, agents, keybindings, and
 rules through Home Manager. On activation it merges the shared TOML settings

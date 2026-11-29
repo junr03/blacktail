@@ -135,6 +135,12 @@ in
           profiles = hostProfileLineage;
         };
 
+        # Keep LazyVim's colorscheme aligned with Rex's Ember Hollow palette.
+        xdg.configFile = {
+          "nvim/colors/ember-hollow.lua".source = ./neovim/colors/ember-hollow.lua;
+          "nvim/lua/plugins/ember-hollow.lua".source = ./neovim/plugins/ember-hollow.lua;
+        };
+
         # Home Manager's generated manpage uses nixosOptionsDoc, which emits
         # a Nix 2.34 string-context warning while creating options.json.
         manual.manpages.enable = false;
