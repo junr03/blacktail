@@ -52,7 +52,7 @@
       flake = false;
     };
     gallatin = {
-      url = "github:junr03/gallatin?rev=ed205d383ef2a0f281c5e97e42882d0dca710edd";
+      url = "github:junr03/gallatin?rev=ad9a176c6adb3546bdbd2d7b20a2df93c36a82d8";
       flake = false;
     };
     gallatinRunners.url = "github:junr03/gallatin?dir=runners&rev=2088f64f7340670b76446388e141dc64c19a5913";
@@ -221,6 +221,10 @@
             inherit gallatin home-manager;
             pkgs = nixpkgs.legacyPackages.${system};
             rex = inputs.rex;
+          };
+          lazyvim = import "${gallatin}/neovim/tests" {
+            inherit (nixpkgs) lib;
+            pkgs = nixpkgs.legacyPackages.${system};
           };
         }
         // nixpkgs.lib.mapAttrs (_: configuration: configuration.system) darwinConfigurations
