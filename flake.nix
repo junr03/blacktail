@@ -52,7 +52,7 @@
       flake = false;
     };
     gallatin = {
-      url = "github:junr03/gallatin?rev=ad9a176c6adb3546bdbd2d7b20a2df93c36a82d8";
+      url = "github:junr03/gallatin?rev=9dbd3b671cfd10a1749dd48da7abb5c4e9a784d4";
       flake = false;
     };
     gallatinRunners.url = "github:junr03/gallatin?dir=runners&rev=2088f64f7340670b76446388e141dc64c19a5913";
