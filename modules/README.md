@@ -52,7 +52,7 @@ an expiring installer link from Meta's official page at download time. The cask
 tracks the latest release without a pinned checksum; Muse handles its own updates.
 
 LazyVim configuration lives in Gallatin's `neovim/home-manager.nix`, imported by
-the Home Manager user module alongside Gallatin's Herdr and agent skill modules.
+the Home Manager user module alongside Gallatin's agent skill module.
 Activation restores Gallatin's shared plugin lockfile and extras selection and
 requires network access. Configure the starter in Gallatin to share changes with
 Electricpeak.

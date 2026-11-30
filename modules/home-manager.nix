@@ -117,9 +117,8 @@ in
       }:
       {
         imports = [
-          # Shared editor and Herdr packages and configuration from Gallatin.
+          # Shared editor configuration from Gallatin.
           "${gallatin}/neovim/home-manager.nix"
-          "${gallatin}/herdr/home-manager.nix"
           # Rex package installation and local configuration.
           rex.homeManagerModules.default
           ./rex/home-manager.nix
