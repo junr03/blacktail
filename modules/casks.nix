@@ -11,7 +11,6 @@ select {
     { name = "1password"; }
     { name = "1password-cli"; }
     { name = "adobe-creative-cloud"; }
-    { name = "artcraft-launcher"; }
     { name = "bambu-studio"; }
     { name = "chatgpt"; }
     { name = "claude"; }
@@ -27,7 +26,6 @@ select {
     }
     { name = "firefox"; }
     { name = "ghostty"; }
-    { name = "google-chrome"; }
     { name = "google-drive"; }
     { name = "google-gemini"; }
     { name = "herdr-app"; }
@@ -48,12 +46,8 @@ select {
     { name = "reader"; }
     { name = "saffsanity/sill/sill"; }
     { name = "slack"; }
-    { name = "superhuman"; }
     { name = "tailscale-app"; }
-    { name = "todoist-app"; }
     { name = "work-louder-input"; }
-    { name = "zed"; }
-    { name = "zerotier-one"; }
     { name = "zoom"; }
   ];
 }

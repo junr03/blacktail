@@ -4,7 +4,7 @@
     "Workspace.darkThemeID" = "ember-hollow";
     "Workspace.lightThemeID" = "merino-light";
     "Workspace.interfaceStyle" = "useTheme";
-    "Workspace.terminalFontName" = "Fira Code";
+    "Workspace.terminalFontName" = "FiraCode Nerd Font";
     "Workspace.activePaneBorderColor" = "accent";
     "Workspace.activePaneBorderOpacity" = 0.19805836397058824;
     "Workspace.activePaneBorderTransition" = "fade";

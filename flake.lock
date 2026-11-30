@@ -379,26 +379,6 @@
         "type": "github"
       }
     },
-    "nix-vscode-extensions": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1794900159,
-        "narHash": "sha256-pHUJiUV3oaORg/gTHvEB0bv6PQCP/UYhfDi7/mAhZJY=",
-        "owner": "nix-community",
-        "repo": "nix-vscode-extensions",
-        "rev": "77d3be10aec929935137107397308d512494f823",
-        "type": "github"
-      },
-      "original": {
-        "owner": "nix-community",
-        "repo": "nix-vscode-extensions",
-        "type": "github"
-      }
-    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1792949843,
@@ -533,7 +513,6 @@
         "homebrew-core": "homebrew-core",
         "homebrew-plaid-cli": "homebrew-plaid-cli",
         "nix-homebrew": "nix-homebrew",
-        "nix-vscode-extensions": "nix-vscode-extensions",
         "nixpkgs": "nixpkgs_4",
         "rex": "rex",
         "rust-overlay": "rust-overlay",

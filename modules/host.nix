@@ -158,7 +158,6 @@ in
   # Font configuration
   fonts.packages = with pkgs; [
     dejavu_fonts
-    fira-code
     font-awesome
     meslo-lgs-nf
     nerd-fonts.fira-code

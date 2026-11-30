@@ -31,9 +31,7 @@ let
       {
         home.username = username;
         home.homeDirectory = "/Users/${username}";
-        # This check exercises editor defaults without building GUI applications
-        # or installing profile-specific files.
-        programs.vscode.enable = pkgs.lib.mkForce false;
+        # This check exercises editor defaults without installing profile-specific files.
         home.file = pkgs.lib.mkForce { };
       }
     ];
