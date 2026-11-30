@@ -24,11 +24,8 @@ select {
       name = "figma";
       profiles = [ "work" ];
     }
-    { name = "firefox"; }
-    { name = "ghostty"; }
     { name = "google-drive"; }
-    { name = "google-gemini"; }
-    { name = "herdr-app"; }
+    { name = "greycard"; }
     { name = "insta360-link-controller"; }
     { name = "junr03/homebrew-blacktail/muse"; }
     { name = "junr03/homebrew-blacktail/nuphy-io"; }
