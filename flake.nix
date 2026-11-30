@@ -24,10 +24,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/3";
-    nix-vscode-extensions = {
-      url = "github:nix-community/nix-vscode-extensions";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     nix-homebrew = {
       url = "github:zhaofengli-wip/nix-homebrew";
     };
@@ -71,7 +67,6 @@
       homebrew-core,
       homebrew-plaid-cli,
       nix-homebrew,
-      nix-vscode-extensions,
       nixpkgs,
       rust-overlay,
       self,
@@ -165,7 +160,6 @@
           modules = [
             {
               nixpkgs.overlays = [
-                nix-vscode-extensions.overlays.default
                 rust-overlay.overlays.default
               ];
             }

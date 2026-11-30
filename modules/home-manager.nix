@@ -351,38 +351,6 @@ in
               bind-key -T copy-mode-vi 'C-\\' select-pane -l
             '';
           };
-          vscode = {
-            enable = true;
-
-            profiles.default = {
-              # Optional: You can also include user settings here
-              userSettings = {
-                "[rust]"."editor.defaultFormatter" = "rust-lang.rust-analyzer";
-                "editor.formatOnSave" = true;
-                "rust-analyzer.checkOnSave" = true;
-                "rust-analyzer.check.command" = "clippy";
-                "workbench.colorTheme" = "Gruvbox Dark Medium";
-                "extensions.autoCheckUpdates" = true;
-                "extensions.autoUpdate" = true;
-                "github.copilot.nextEditSuggestions.enabled" = true;
-                "terminal.integrated.fontFamily" = "FiraCode Nerd Font";
-                "terminal.integrated.fontSize" = 14;
-                "terminal.integrated.fontWeight" = "normal";
-                "editor.fontFamily" = "FiraCode Nerd Font, 'Courier New', monospace";
-                "editor.fontSize" = 14;
-                "editor.fontLigatures" = true;
-                "editor.fontWeight" = "400";
-              };
-
-              # Install VS Code extensions from the pinned Nix marketplace input.
-              extensions = with pkgs.vscode-marketplace; [
-                jdinhlife.gruvbox
-                rust-lang.rust-analyzer
-                jnoortheen.nix-ide
-                openai.chatgpt
-              ];
-            };
-          };
         };
 
       };

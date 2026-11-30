@@ -1,6 +1,5 @@
 {
   "1password-for-safari" = 1569813296;
-  "amphetamine" = 937984704;
   "copilot-money" = 1447330651;
   "flighty" = 1358823008;
   "infuse" = 1136220934;
