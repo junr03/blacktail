@@ -160,7 +160,7 @@ in
           gh = {
             enable = true;
             extensions = [ pkgs.gh-dash ];
-            gitCredentialHelper.enable = false;
+            gitCredentialHelper.enable = true;
           };
           zsh = {
             enable = true;
