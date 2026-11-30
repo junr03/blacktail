@@ -1,7 +1,16 @@
 {
   description = "Nix configuration for Mac Clients";
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    blacktailUsername = {
+      url = "path:./username-input";
+      flake = false;
+    };
+    blacktailMacName = {
+      url = "path:./mac-name-input";
+      flake = false;
+    };
+    nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
+    rex.url = "https://pkgs.superlogical.com/rex/nix/preview.tar.gz";
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -15,12 +24,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/3";
-    nix-vscode-extensions = {
-      url = "github:nix-community/nix-vscode-extensions";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     nix-homebrew = {
       url = "github:zhaofengli-wip/nix-homebrew";
+    };
+    sillTap = {
+      url = "github:Saffsanity/homebrew-sill";
+      flake = false;
     };
     homebrew-bundle = {
       url = "github:homebrew/homebrew-bundle";
@@ -34,14 +43,20 @@
       url = "github:homebrew/homebrew-cask";
       flake = false;
     };
+    homebrew-plaid-cli = {
+      url = "github:plaid/homebrew-plaid-cli";
+      flake = false;
+    };
     gallatin = {
-      url = "github:junr03/gallatin?rev=2088f64f7340670b76446388e141dc64c19a5913";
+      url = "github:junr03/gallatin?rev=631561720c705bfbd02dba67dc25d87eb2511b64";
       flake = false;
     };
     gallatinRunners.url = "github:junr03/gallatin?dir=runners&rev=2088f64f7340670b76446388e141dc64c19a5913";
   };
   outputs =
     {
+      blacktailUsername,
+      blacktailMacName,
       darwin,
       determinate,
       gallatin,
@@ -50,17 +65,24 @@
       homebrew-bundle,
       homebrew-cask,
       homebrew-core,
+      homebrew-plaid-cli,
       nix-homebrew,
-      nix-vscode-extensions,
       nixpkgs,
       rust-overlay,
       self,
+      sillTap,
+      ...
     }@inputs:
     let
       darwinSystems = [ "aarch64-darwin" ];
+      usernameOverride = builtins.readFile (blacktailUsername + "/username");
+      macNameOverride = builtins.readFile (blacktailMacName + "/name");
       baseHostProfiles =
         if builtins.pathExists ./private-config/default.nix then
-          import ./private-config { lib = nixpkgs.lib; }
+          import ./private-config {
+            lib = nixpkgs.lib;
+            inherit usernameOverride;
+          }
         else
           { };
       profileParents = {
@@ -73,10 +95,20 @@
           profileLineage profileParents.${profile}
         );
       hostProfiles =
-        baseHostProfiles
-        // nixpkgs.lib.optionalAttrs (baseHostProfiles ? personal) {
-          runner = baseHostProfiles.personal;
-        };
+        nixpkgs.lib.mapAttrs
+          (
+            _: hostProfile:
+            hostProfile
+            // nixpkgs.lib.optionalAttrs (usernameOverride != "") {
+              username = usernameOverride;
+            }
+          )
+          (
+            baseHostProfiles
+            // nixpkgs.lib.optionalAttrs (baseHostProfiles ? personal) {
+              runner = baseHostProfiles.personal;
+            }
+          );
       toolSystems = darwinSystems ++ [ "x86_64-linux" ];
       forAllToolSystems = f: nixpkgs.lib.genAttrs toolSystems f;
       devShell =
@@ -122,12 +154,12 @@
           system = "aarch64-darwin";
           specialArgs = inputs // {
             inherit hostProfile hostProfileName;
+            inherit macNameOverride;
             hostProfileLineage = profileLineage hostProfileName;
           };
           modules = [
             {
               nixpkgs.overlays = [
-                nix-vscode-extensions.overlays.default
                 rust-overlay.overlays.default
               ];
             }
@@ -143,7 +175,9 @@
                   "homebrew/homebrew-core" = homebrew-core;
                   "homebrew/homebrew-cask" = homebrew-cask;
                   "homebrew/homebrew-bundle" = homebrew-bundle;
+                  "plaid/homebrew-plaid-cli" = homebrew-plaid-cli;
                   "junr03/homebrew-blacktail" = self.outPath;
+                  "saffsanity/homebrew-sill" = sillTap;
                 };
                 mutableTaps = false;
               };
@@ -160,6 +194,33 @@
         system:
         {
           profile-packages = import ./tests/profile-packages.nix {
+            inherit (nixpkgs) lib;
+            pkgs = nixpkgs.legacyPackages.${system};
+          };
+          npm = import ./tests/npm.nix {
+            inherit home-manager;
+            pkgs = nixpkgs.legacyPackages.${system};
+          };
+          runner-module = import ./tests/runner-module.nix {
+            inherit gallatinRunners;
+            inherit (nixpkgs) lib;
+            pkgs = nixpkgs.legacyPackages.${system};
+          };
+          skills = import ./tests/skills.nix {
+            inherit gallatin home-manager;
+            inherit (nixpkgs) lib;
+            pkgs = nixpkgs.legacyPackages.${system};
+          };
+          codex = import ./tests/codex.nix {
+            inherit gallatin home-manager;
+            pkgs = nixpkgs.legacyPackages.${system};
+          };
+          editor = import ./tests/editor.nix {
+            inherit gallatin home-manager;
+            pkgs = nixpkgs.legacyPackages.${system};
+            rex = inputs.rex;
+          };
+          lazyvim = import "${gallatin}/neovim/tests" {
             inherit (nixpkgs) lib;
             pkgs = nixpkgs.legacyPackages.${system};
           };

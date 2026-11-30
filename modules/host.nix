@@ -1,32 +1,110 @@
 {
   gallatin,
-  gallatinRunners,
   hostProfile,
   hostProfileLineage,
   hostProfileName,
   lib,
-  nixpkgs,
+  macNameOverride,
   pkgs,
   ...
 }:
 let
   user = hostProfile.username;
-  gallatinRunnerModule =
-    nixpkgs.legacyPackages."aarch64-darwin".runCommand "gallatin-darwin-github-runner-blacktail" { }
-      ''
-        mkdir -p "$out"
-        cp -R ${gallatinRunners}/. "$out/"
-        substituteInPlace "$out/darwin-github-runner.nix" \
-          --replace-fail "/usr/bin/su -s /bin/bash -l" "/usr/bin/sudo -n -u" \
-          --replace-fail " -c " " -H /bin/bash -lc "
-      '';
+  dnsARecords = hostProfile.dnsARecords or { };
+  dnsResolvers = hostProfile.dnsResolvers or { };
+  ipv4AddressRegex =
+    "((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\\.){3}"
+    + "(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])";
+  dnsmasqConfig = pkgs.writeText "blacktail-dnsmasq.conf" (
+    lib.concatStringsSep "\n" (
+      [
+        "port=53"
+        "listen-address=127.0.0.1"
+        "bind-interfaces"
+        "no-hosts"
+        "no-resolv"
+      ]
+      ++ lib.mapAttrsToList (domain: address: "address=/${domain}/${address}") dnsARecords
+      ++ lib.mapAttrsToList (domain: _: "local=/${domain}/") dnsARecords
+    )
+    + "\n"
+  );
 in
 {
+  networking.computerName = lib.mkIf (macNameOverride != "") macNameOverride;
+
   imports = [
-    (import "${gallatinRunnerModule}/darwin-github-runner.nix")
+    ./runner-module.nix
     ./home-manager.nix
+    ./rex/preferences.nix
     ./.
   ];
+
+  users.users.${user}.openssh.authorizedKeys.keyFiles = hostProfile.authorizedKeyFiles or [ ];
+
+  # Let macOS send queries for configured internal domains to their resolver.
+  # The profile owns the machine-specific domain and nameserver mapping.
+  environment.etc =
+    lib.mapAttrs' (
+      domain: nameserver:
+      lib.nameValuePair "resolver/${domain}" {
+        text = "nameserver ${nameserver}\n";
+      }
+    ) dnsResolvers
+    // lib.mapAttrs' (
+      domain: _:
+      lib.nameValuePair "resolver/${domain}" {
+        text = "nameserver 127.0.0.1\n";
+      }
+    ) dnsARecords;
+
+  assertions = [
+    {
+      assertion = lib.all (
+        address: builtins.isString address && builtins.match ipv4AddressRegex address != null
+      ) (builtins.attrValues dnsARecords);
+      message = "Every dnsARecords value must be a valid IPv4 address.";
+    }
+  ];
+
+  # Keep A-record overrides local to the selected host profile.
+  # The local rule makes AAAA queries return no record instead of going upstream.
+  launchd.daemons = lib.mkIf (dnsARecords != { }) {
+    blacktail-dnsmasq = {
+      serviceConfig = {
+        # Launchd can start before the Nix store is mounted. Use the system
+        # shell to wait for dnsmasq instead of leaving the job in its penalty box.
+        ProgramArguments = [
+          "/bin/sh"
+          "-c"
+          ''
+            while [ ! -x "$1" ]; do /bin/sleep 1; done
+            exec "$1" --keep-in-foreground "--conf-file=$2"
+          ''
+          "blacktail-dnsmasq"
+          (lib.getExe pkgs.dnsmasq)
+          "${dnsmasqConfig}"
+        ];
+        RunAtLoad = true;
+        KeepAlive = true;
+      };
+    };
+  };
+
+  system.activationScripts.postActivation.text = lib.mkIf (dnsARecords != { }) (
+    lib.mkAfter ''
+      ${pkgs.bash}/bin/bash ${../scripts/ensure-dnsmasq} ${
+        lib.escapeShellArgs (
+          lib.flatten (
+            lib.mapAttrsToList (domain: address: [
+              domain
+              address
+            ]) dnsARecords
+          )
+        )
+      }
+    ''
+  );
 
   determinateNix = {
     enable = true;
@@ -80,7 +158,6 @@ in
   # Font configuration
   fonts.packages = with pkgs; [
     dejavu_fonts
-    fira-code
     font-awesome
     meslo-lgs-nf
     nerd-fonts.fira-code
@@ -92,7 +169,12 @@ in
     stateVersion = 4;
 
     defaults = {
+      CustomUserPreferences.NSGlobalDomain.AppleFirstWeekday = {
+        gregorian = 2; # Monday
+      };
+
       NSGlobalDomain = {
+        AppleICUForce24HourTime = true;
         AppleShowAllExtensions = true;
         ApplePressAndHoldEnabled = false;
 
@@ -110,6 +192,7 @@ in
       dock = {
         autohide = true;
         show-recents = false;
+        persistent-apps = [ ];
         launchanim = true;
         orientation = "bottom";
         tilesize = 96;

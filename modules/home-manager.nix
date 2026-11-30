@@ -1,14 +1,17 @@
 {
   config,
+  gallatin,
   hostProfile,
   hostProfileLineage,
   lib,
   pkgs,
+  rex,
   ...
 }:
 let
   user = hostProfile.username;
   userHome = "/Users/${user}";
+  # Shared configuration files and profile-supplied public keys.
   userFiles = import ./files.nix {
     inherit
       config
@@ -26,25 +29,31 @@ in
     shell = pkgs.zsh;
   };
 
+  # Nix system packages from packages.nix are wired in host.nix.
+  # Homebrew selections are wired here and installed during Darwin activation.
   homebrew = {
     enable = true;
+    # Homebrew casks selected for this profile.
     casks = import ./casks.nix {
       inherit lib;
       profiles = hostProfileLineage;
     };
+    # Homebrew formulae selected for this profile.
     brews = import ./brews.nix {
       inherit lib;
       profiles = hostProfileLineage;
     };
-    masApps = {
-      "1password-for-safari" = 1569813296;
-      "copilot-money" = 1447330651;
-      "infuse" = 1136220934;
-      "photomator" = 1444636541;
-    };
+    # Shared Mac App Store applications.
+    masApps = import ./mas-apps.nix;
+    # Use the taps declared by nix-homebrew; trust the custom cask sources.
     taps = map (
       tap:
-      if tap == "junr03/homebrew-blacktail" then
+      if
+        builtins.elem tap [
+          "junr03/homebrew-blacktail"
+          "saffsanity/homebrew-sill"
+        ]
+      then
         {
           name = tap;
           trusted = true;
@@ -53,6 +62,7 @@ in
         tap
     ) (builtins.attrNames config.nix-homebrew.taps);
 
+    # Reconcile Homebrew installations with the declared selections.
     onActivation = {
       autoUpdate = false;
       cleanup = "uninstall";
@@ -63,37 +73,95 @@ in
 
   home-manager = {
     backupFileExtension = hostProfile.homeManager.backupFileExtension;
+    extraSpecialArgs = { inherit gallatin rex; };
     useGlobalPkgs = true;
+    # Install declared npm packages in the user's prefix during Home Manager activation.
+    sharedModules = [
+      (
+        {
+          config,
+          lib,
+          pkgs,
+          ...
+        }:
+        let
+          packages = config.blacktail.npm.packages;
+        in
+        {
+          options.blacktail.npm.packages = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            default = [ ];
+            description = "npm package specs to install globally during Home Manager activation.";
+          };
+
+          config = {
+            home.sessionPath = [ "$HOME/.npm-packages/bin" ];
+            home.activation.installNpmPackages = lib.mkIf (packages != [ ]) (
+              lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+                run ${pkgs.coreutils}/bin/env PATH="${pkgs.nodejs}/bin:$PATH" \
+                  ${pkgs.nodejs}/bin/npm install --global --prefix "$HOME/.npm-packages" \
+                  -- ${lib.escapeShellArgs packages}
+              ''
+            );
+          };
+        }
+      )
+    ];
     users.${user} =
       {
         pkgs,
         config,
         lib,
+        rex,
         ...
       }:
       {
+        imports = [
+          # Shared editor and Herdr packages and configuration from Gallatin.
+          "${gallatin}/neovim/home-manager.nix"
+          "${gallatin}/herdr/home-manager.nix"
+          # Rex package installation and local configuration.
+          rex.homeManagerModules.default
+          ./rex/home-manager.nix
+          # Link Gallatin's shared skills and any additional Blacktail skill sources.
+          ./skills.nix
+          # Install Gallatin's shared Codex configuration and supporting files.
+          ./codex.nix
+        ];
+
+        # Feed profile-selected npm specs into the activation installer above.
+        blacktail.npm.packages = import ./npm.nix {
+          inherit lib;
+          profiles = hostProfileLineage;
+        };
+
         # Home Manager's generated manpage uses nixosOptionsDoc, which emits
         # a Nix 2.34 string-context warning while creating options.json.
         manual.manpages.enable = false;
 
         home = {
+          # Install the shared files selected by files.nix.
           file = userFiles;
+          # Expose user-installed tools; the npm installer adds its own bin directory.
           sessionPath = [
             "$HOME/.pnpm-packages/bin"
             "$HOME/.pnpm-packages"
-            "$HOME/.npm-packages/bin"
             "$HOME/bin"
+            "$HOME/.local/bin"
             "$HOME/.local/share/bin"
           ];
           sessionVariables = {
             ALTERNATE_EDITOR = "";
-            EDITOR = "code";
             HISTIGNORE = "pwd:ls:cd";
-            VISUAL = "code";
           };
           stateVersion = "23.11";
         };
         programs = {
+          gh = {
+            enable = true;
+            extensions = [ pkgs.gh-dash ];
+            gitCredentialHelper.enable = false;
+          };
           zsh = {
             enable = true;
             autocd = false;
@@ -139,6 +207,16 @@ in
                 nix shell "nixpkgs#$1"
               }
 
+              # Copy missing files with per-file progress, preserving existing destinations.
+              copy_files() {
+                if (( $# != 2 )); then
+                  echo "Usage: copy_files <src> <dst>"
+                  return 1
+                fi
+
+                rsync --archive --verbose --progress --ignore-existing -- "$1" "$2"
+              }
+
               # pnpm is a javascript package manager
               alias pn=pnpm
               alias px=pnpx
@@ -169,117 +247,12 @@ in
               };
               init.defaultBranch = "main";
               core = {
-                editor = "vim";
+                editor = "nvim";
                 autocrlf = "input";
               };
               pull.rebase = true;
               rebase.autoStash = true;
             };
-          };
-          vim = {
-            enable = true;
-            plugins = with pkgs.vimPlugins; [
-              vim-airline
-              vim-airline-themes
-              vim-startify
-              vim-tmux-navigator
-            ];
-            settings = {
-              ignorecase = true;
-            };
-            extraConfig = ''
-              "" General
-              set number
-              set history=1000
-              set modelines=0
-              set encoding=utf-8
-              set scrolloff=3
-              set showmode
-              set showcmd
-              set hidden
-              set wildmenu
-              set wildmode=list:longest
-              set cursorline
-              set ttyfast
-              set nowrap
-              set ruler
-              set backspace=indent,eol,start
-              set laststatus=2
-              set clipboard=autoselect
-
-              " Dir stuff
-              set nobackup
-              set nowritebackup
-              set noswapfile
-
-              " Relative line numbers for easy movement
-              set relativenumber
-
-              "" Whitespace rules
-              set tabstop=8
-              set shiftwidth=2
-              set softtabstop=2
-              set expandtab
-
-              "" Searching
-              set incsearch
-              set gdefault
-
-              "" Statusbar
-              let g:airline_theme='bubblegum'
-              let g:airline_powerline_fonts = 1
-
-              "" Local keys and such
-              let mapleader=","
-              let maplocalleader=" "
-
-              "" Change cursor on mode
-              :autocmd InsertEnter * set cul
-              :autocmd InsertLeave * set nocul
-
-              "" File-type highlighting and configuration
-              syntax on
-              filetype plugin indent on
-
-              "" Paste from clipboard
-              nnoremap <Leader>, "+gP
-
-              "" Copy from clipboard
-              xnoremap <Leader>. "+y
-
-              "" Move cursor by display lines when wrapping
-              nnoremap j gj
-              nnoremap k gk
-
-              "" Map leader-q to quit out of window
-              nnoremap <leader>q :q<cr>
-
-              "" Move around split
-              nnoremap <C-h> <C-w>h
-              nnoremap <C-j> <C-w>j
-              nnoremap <C-k> <C-w>k
-              nnoremap <C-l> <C-w>l
-
-              "" Easier to yank entire line
-              nnoremap Y y$
-
-              "" Move buffers
-              nnoremap <tab> :bnext<cr>
-              nnoremap <S-tab> :bprev<cr>
-
-              "" Like a boss, sudo AFTER opening the file to write
-              cmap w!! w !sudo tee % >/dev/null
-
-              let g:startify_lists = [
-                \ { 'type': 'dir',       'header': ['   Current Directory '. getcwd()] },
-                \ { 'type': 'sessions',  'header': ['   Sessions']       },
-                \ { 'type': 'bookmarks', 'header': ['   Bookmarks']      }
-                \ ]
-
-              let g:startify_bookmarks = [
-                \ '~/.local/share/src',
-                \ ]
-            '';
           };
           ssh = {
             enable = true;
@@ -377,37 +350,6 @@ in
               bind-key -T copy-mode-vi 'C-l' select-pane -R
               bind-key -T copy-mode-vi 'C-\\' select-pane -l
             '';
-          };
-          vscode = {
-            enable = true;
-
-            profiles.default = {
-              # Optional: You can also include user settings here
-              userSettings = {
-                "[rust]"."editor.defaultFormatter" = "rust-lang.rust-analyzer";
-                "editor.formatOnSave" = true;
-                "rust-analyzer.checkOnSave" = true;
-                "rust-analyzer.check.command" = "clippy";
-                "workbench.colorTheme" = "Gruvbox Dark Medium";
-                "extensions.autoCheckUpdates" = true;
-                "extensions.autoUpdate" = true;
-                "github.copilot.nextEditSuggestions.enabled" = true;
-                "terminal.integrated.fontFamily" = "FiraCode Nerd Font";
-                "terminal.integrated.fontSize" = 14;
-                "terminal.integrated.fontWeight" = "normal";
-                "editor.fontFamily" = "FiraCode Nerd Font, 'Courier New', monospace";
-                "editor.fontSize" = 14;
-                "editor.fontLigatures" = true;
-                "editor.fontWeight" = "400";
-              };
-
-              extensions = with pkgs.vscode-marketplace; [
-                jdinhlife.gruvbox
-                rust-lang.rust-analyzer
-                jnoortheen.nix-ide
-                openai.chatgpt
-              ];
-            };
           };
         };
 

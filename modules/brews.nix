@@ -20,6 +20,11 @@ select {
       name = "jira-cli";
       profiles = [ "work" ];
     }
+    {
+      name = "libpq";
+      profiles = [ "work" ];
+    }
+    { name = "plaid/plaid-cli/plaid"; }
     { name = "watch"; }
     { name = "worktrunk"; }
     { name = "xcodegen"; }
