@@ -157,6 +157,11 @@ in
           stateVersion = "23.11";
         };
         programs = {
+          gh = {
+            enable = true;
+            extensions = [ pkgs.gh-dash ];
+            gitCredentialHelper.enable = false;
+          };
           zsh = {
             enable = true;
             autocd = false;
