@@ -119,6 +119,8 @@ in
         imports = [
           # Shared editor configuration from Gallatin.
           "${gallatin}/neovim/home-manager.nix"
+          # Shared shell prompt configuration from Gallatin.
+          "${gallatin}/zsh/home-manager.nix"
           # Rex package installation and local configuration.
           rex.homeManagerModules.default
           ./rex/home-manager.nix
@@ -165,18 +167,6 @@ in
             enable = true;
             autocd = false;
             cdpath = [ "~/.local/share/src" ];
-            plugins = [
-              {
-                name = "powerlevel10k";
-                src = pkgs.zsh-powerlevel10k;
-                file = "share/zsh-powerlevel10k/powerlevel10k.zsh-theme";
-              }
-              {
-                name = "powerlevel10k-config";
-                src = lib.cleanSource ./config;
-                file = "p10k.zsh";
-              }
-            ];
             shellAliases = {
               ll = "ls -lh --color=auto";
 
